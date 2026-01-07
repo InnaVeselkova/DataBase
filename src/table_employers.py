@@ -1,8 +1,12 @@
 import psycopg2
+import os
 from src.api_hh import HHVacanciesAPI
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Подключение к базе данных
-conn = psycopg2.connect(dbname="postgres", user="postgres", password="skyfall", host="localhost", port="5432")
+conn = psycopg2.connect(dbname=os.getenv("dbname"), user=os.getenv("user"), password=os.getenv("password"), host=os.getenv("host"), port=os.getenv("port"))
 cur = conn.cursor()
 
 company_names = [

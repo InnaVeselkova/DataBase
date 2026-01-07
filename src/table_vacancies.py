@@ -1,7 +1,11 @@
 import logging
+import os
+from dotenv import load_dotenv
 import psycopg2.extras
 import psycopg2.extras
 from src.utils import get_company_vacancies
+
+load_dotenv()
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -45,7 +49,7 @@ for company in company_names:
     logging.info(f"Собрано {len(vacancies)} вакансий для {company}")
 
     # Подключение к базе
-    conn = psycopg2.connect(dbname="postgres", user="postgres", password="skyfall", host="localhost", port="5432")
+    conn = psycopg2.connect(conn = psycopg2.connect(dbname=os.getenv("dbname"), user=os.getenv("user"), password=os.getenv("password"), host=os.getenv("host"), port=os.getenv("port")))
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
 
     # Получаем всех работодателей

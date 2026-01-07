@@ -1,13 +1,15 @@
+import os
 from typing import List, Dict, Any
-
+from dotenv import load_dotenv
 import psycopg2
 from psycopg2.extras import DictCursor
 
+load_dotenv()
 
 class DBManager:
     def __init__(self):
         self.connection = psycopg2.connect(
-            dbname="postgres", user="postgres", password="skyfall", host="localhost", port="5432"
+            dbname=os.getenv("dbname"), user=os.getenv("user"), password=os.getenv("password"), host=os.getenv("host"), port=os.getenv("port")
         )
         self.connection.autocommit = True
         self.cursor = self.connection.cursor(cursor_factory=DictCursor)
@@ -97,8 +99,6 @@ class DBManager:
         """
         Получает среднюю зарплату для указанной вакансии по её названию.
 
-        :param vacancy: Название вакансии
-        :return: Словарь с названием вакансии и средней зарплатой
         """
         query = """
                 SELECT v.vacancy                                                              AS vacancy_name,
