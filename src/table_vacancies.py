@@ -1,18 +1,22 @@
-
 import logging
 import psycopg2.extras
 import psycopg2.extras
 from src.utils import get_company_vacancies
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 company_names = [
-    'СДЭК', 'Яндекс', 'Яндекс.Еда','Газпромбанк', 'Авито', 'Яндекс.Доставка',
-    'Ozon', 'VK', 'Пятёрочка', 'Lamoda'
+    "СДЭК",
+    "Яндекс",
+    "Яндекс.Еда",
+    "Газпромбанк",
+    "Авито",
+    "Яндекс.Доставка",
+    "Ozon",
+    "VK",
+    "Пятёрочка",
+    "Lamoda",
 ]
 
 # Собираем данные о вакансиях для каждой компании
@@ -26,12 +30,13 @@ for company in company_names:
     for vacancy in vacancies:
         if vacancy.get("salary") is not None:
             title = vacancy.get("name")
-        # Создаем словарь для описания вакансии
+
+            # Создаем словарь для описания вакансии
             vacancy_data = {
                 "salary_from": vacancy.get("salary", {}).get("from"),
-                "salary_to":  vacancy.get("salary", {}).get("to")
+                "salary_to": vacancy.get("salary", {}).get("to"),
+                "vac_url": vacancy.get("url"),
             }
-
             if title not in vacancies_dict:
                 vacancies_dict[title] = []
 
@@ -39,22 +44,16 @@ for company in company_names:
 
     logging.info(f"Собрано {len(vacancies)} вакансий для {company}")
 
-# Подключение к базе
-    conn = psycopg2.connect(
-        dbname="postgres",
-        user="postgres",
-        password="skyfall",
-        host="localhost",
-        port="5432"
-)
+    # Подключение к базе
+    conn = psycopg2.connect(dbname="postgres", user="postgres", password="skyfall", host="localhost", port="5432")
     cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
 
-# Получаем всех работодателей
+    # Получаем всех работодателей
     cur.execute("SELECT id, name FROM employers")
-    employers_dict = {row['name']: row['id'] for row in cur.fetchall()}
+    employers_dict = {row["name"]: row["id"] for row in cur.fetchall()}
     employer_id = employers_dict.get(company)
 
-# Обработка и вставка данных
+    # Обработка и вставка данных
     logging.info(f"Обработка вакансий компании")
 
     vacancy_params = []
@@ -62,26 +61,26 @@ for company in company_names:
         for vacancy in data:
             salary_from = vacancy["salary_from"]
             salary_to = vacancy["salary_to"]
-            vacancy_params.append((employer_id, company, title, salary_from, salary_to))
+            url = vacancy["vac_url"]
+            vacancy_params.append((employer_id, company, title, salary_from, salary_to, url))
 
     # Массовая вставка
     try:
         cur.executemany(
             """
-            INSERT INTO vacancies (employer_id, company_name, vacancy, salary_from, salary_to)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO vacancies (employer_id, company_name, vacancy, salary_from, salary_to, url)
+            VALUES (%s, %s, %s, %s, %s, %s)
             """,
-            vacancy_params
+            vacancy_params,
         )
         inserted_count = len(vacancy_params)
         logging.info(f"Вставлено {inserted_count} вакансий для {company}")
     except Exception as e:
         logging.error(f"Ошибка при вставке вакансий компании {company}: {e}")
 
-# Финальный лог
+    # Финальный лог
 
     logging.info(f"Обработка завершена")
-
 
     cur.close()
     conn.commit()

@@ -2,26 +2,20 @@ import psycopg2
 from src.api_hh import HHVacanciesAPI
 
 # Подключение к базе данных
-conn = psycopg2.connect(
-    dbname="postgres",
-    user="postgres",
-    password="skyfall",
-    host="localhost",
-    port="5432"
-)
+conn = psycopg2.connect(dbname="postgres", user="postgres", password="skyfall", host="localhost", port="5432")
 cur = conn.cursor()
 
 company_names = [
-    'Яндекс.Еда',
-    'Яндекс',
-    'Газпромбанк',
-    'Авито',
-    'Яндекс.Доставка',
-    'СДЭК',
-    'Ozon',
-    'VK',
-    'Пятёрочка',
-    'Lamoda'
+    "Яндекс.Еда",
+    "Яндекс",
+    "Газпромбанк",
+    "Авито",
+    "Яндекс.Доставка",
+    "СДЭК",
+    "Ozon",
+    "VK",
+    "Пятёрочка",
+    "Lamoda",
 ]
 api = HHVacanciesAPI()
 
@@ -29,11 +23,14 @@ for company_name in company_names:
     vacancies_url = api.get_vacancies_url_by_name(company_name)
 
     # Вставляем запись с company_name и vacancies_url, получаем id
-    cur.execute("""
+    cur.execute(
+        """
         INSERT INTO employers (name, vacancies_url)
         VALUES (%s, %s)
         RETURNING id;
-    """, (company_name, vacancies_url))
+    """,
+        (company_name, vacancies_url),
+    )
 
     result = cur.fetchone()
     conn.commit()  # Сохраняем транзакцию

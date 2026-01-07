@@ -4,25 +4,21 @@ from typing import List, Optional, Dict, Any
 
 class HHVacanciesAPI:
     def __init__(self) -> None:
-        self.__base_url: str = 'https://api.hh.ru'
-        self.__headers: Dict[str, str] = {'User-Agent': 'MyVacancyApp'}
+        self.__base_url: str = "https://api.hh.ru"
+        self.__headers: Dict[str, str] = {"User-Agent": "MyVacancyApp"}
 
     def get_vacancies_url_by_name(self, company_name: str) -> Optional[str]:
         """
         Ищет работодателя по названию и возвращает его vacancies_url.
         """
         search_url: str = f"{self.__base_url}/employers"
-        params: Dict[str, Any] = {
-            'text': company_name,
-            'per_page': 50,
-            'page': 0
-        }
+        params: Dict[str, Any] = {"text": company_name, "per_page": 50, "page": 0}
         response: requests.Response = requests.get(search_url, headers=self.__headers, params=params)
         if response.status_code == 200:
             data = response.json()
-            for item in data.get('items', []):
-                if item.get('name') == company_name:
-                 return item.get('vacancies_url')
+            for item in data.get("items", []):
+                if item.get("name") == company_name:
+                    return item.get("vacancies_url")
         else:
             print(f"Ошибка запроса: {response.status_code}")
             return None
@@ -35,15 +31,12 @@ class HHVacanciesAPI:
         page: int = 0
         per_page: int = 100
         while True:
-            params: Dict[str, int] = {
-                'page': page,
-                'per_page': per_page
-            }
+            params: Dict[str, int] = {"page": page, "per_page": per_page}
             response: requests.Response = requests.get(vacancies_url, headers=self.__headers, params=params)
             if response.status_code == 200:
                 data = response.json()
-                vacancies.extend(data.get('items', []))
-                pages: int = data.get('pages', 0)
+                vacancies.extend(data.get("items", []))
+                pages: int = data.get("pages", 0)
                 if page + 1 >= pages:
                     break
                 page += 1

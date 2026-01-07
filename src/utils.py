@@ -1,15 +1,12 @@
-
 import logging
 from typing import Dict, List, Any
 from src.api_hh import HHVacanciesAPI
 
 # Настройка логирования
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 api = HHVacanciesAPI()
+
 
 def get_company_vacancies(company_name: str) -> Dict[str, List[Dict[str, Any]]]:
     """
@@ -24,8 +21,3 @@ def get_company_vacancies(company_name: str) -> Dict[str, List[Dict[str, Any]]]:
     else:
         logging.warning(f"URL для компании {company_name} не найден")
         return {company_name: []}
-
-if __name__ == "__main__":
-    company_name = "СДЭК"
-    vacancies_dict = get_company_vacancies(company_name)
-    logging.info(f"Общая обработка для {company_name} завершена за {end_time - start_time:.2f} секунд")
