@@ -40,7 +40,7 @@ class HHVacanciesAPI:
                 'per_page': per_page
             }
             response: requests.Response = requests.get(vacancies_url, headers=self.__headers, params=params)
-            if response.status_code != 200:
+            if response.status_code == 200:
                 data = response.json()
                 vacancies.extend(data.get('items', []))
                 pages: int = data.get('pages', 0)

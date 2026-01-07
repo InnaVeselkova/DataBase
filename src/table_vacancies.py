@@ -1,45 +1,88 @@
 
+import logging
 import psycopg2.extras
+import psycopg2.extras
+from src.utils import get_company_vacancies
 
-from src.utils import processed_data
-
-# Подключение к базе данных
-conn = psycopg2.connect(
-    dbname="postgres",
-    user="postgres",
-    password="skyfall",
-    host="localhost",
-    port="5432"
+# Настройка логирования
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
 )
-cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-# Получаем все существующие работодатели и их ID
-cur.execute("SELECT id, name FROM employers")
-employers_dict = {row['name']: row['id'] for row in cur.fetchall()}
 
-jobs_inserted = 0  # счётчик вставленных вакансий
+company_names = [
+    'СДЭК', 'Яндекс', 'Яндекс.Еда','Газпромбанк', 'Авито', 'Яндекс.Доставка',
+    'Ozon', 'VK', 'Пятёрочка', 'Lamoda'
+]
 
-for company_name, vacancies in processed_data.items():
-    # Находим employer_id по названию компании
-    employer_id = employers_dict.get(company_name)
-    if employer_id is None:
-        print(f"Внимание: Компания '{company_name}' не найдена в таблице employers.")
-        continue  # пропускаем, если компании нет
+# Собираем данные о вакансиях для каждой компании
+for company in company_names:
+    logging.info(f"Начинаем сбор вакансий для компании: {company}")
+    company_data = get_company_vacancies(company)
+    vacancies = company_data.get(company)
+    vacancies = [vacancy for vacancy in vacancies if vacancy is not None]
+    vacancies_dict = {}
 
     for vacancy in vacancies:
-        cur.execute("""
-            INSERT INTO vacancies (emloyer_id, company_name, vacancy, salary_from, salary_to)
+        if vacancy.get("salary") is not None:
+            title = vacancy.get("name")
+        # Создаем словарь для описания вакансии
+            vacancy_data = {
+                "salary_from": vacancy.get("salary", {}).get("from"),
+                "salary_to":  vacancy.get("salary", {}).get("to")
+            }
+
+            if title not in vacancies_dict:
+                vacancies_dict[title] = []
+
+            vacancies_dict[title].append(vacancy_data)
+
+    logging.info(f"Собрано {len(vacancies)} вакансий для {company}")
+
+# Подключение к базе
+    conn = psycopg2.connect(
+        dbname="postgres",
+        user="postgres",
+        password="skyfall",
+        host="localhost",
+        port="5432"
+)
+    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+
+# Получаем всех работодателей
+    cur.execute("SELECT id, name FROM employers")
+    employers_dict = {row['name']: row['id'] for row in cur.fetchall()}
+    employer_id = employers_dict.get(company)
+
+# Обработка и вставка данных
+    logging.info(f"Обработка вакансий компании")
+
+    vacancy_params = []
+    for title, data in vacancies_dict.items():
+        for vacancy in data:
+            salary_from = vacancy["salary_from"]
+            salary_to = vacancy["salary_to"]
+            vacancy_params.append((employer_id, company, title, salary_from, salary_to))
+
+    # Массовая вставка
+    try:
+        cur.executemany(
+            """
+            INSERT INTO vacancies (employer_id, company_name, vacancy, salary_from, salary_to)
             VALUES (%s, %s, %s, %s, %s)
-        """, (
-            employer_id,
-            company_name,
-            vacancy['title'],
-            vacancy['salary_from'],
-            vacancy['salary_to']
-        ))
-        jobs_inserted += 1
+            """,
+            vacancy_params
+        )
+        inserted_count = len(vacancy_params)
+        logging.info(f"Вставлено {inserted_count} вакансий для {company}")
+    except Exception as e:
+        logging.error(f"Ошибка при вставке вакансий компании {company}: {e}")
 
-print(f"Всего вакансий вставлено: {jobs_inserted}")
+# Финальный лог
 
-# Закрываем курсор и соединение
-cur.close()
-conn.close()
+    logging.info(f"Обработка завершена")
+
+
+    cur.close()
+    conn.commit()
+    conn.close()
