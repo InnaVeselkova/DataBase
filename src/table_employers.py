@@ -6,8 +6,27 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Подключение к базе данных
-conn = psycopg2.connect(dbname=os.getenv("dbname"), user=os.getenv("user"), password=os.getenv("password"), host=os.getenv("host"), port=os.getenv("port"))
+conn = psycopg2.connect(
+    dbname=os.getenv("dbname"),
+    user=os.getenv("user"),
+    password=os.getenv("password"),
+    host=os.getenv("host"),
+    port=os.getenv("port")
+)
 cur = conn.cursor()
+
+# Создание таблицы employers
+create_table_query = """
+CREATE TABLE IF NOT EXISTS employers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    vacancies_url TEXT
+);
+"""
+
+cur.execute(create_table_query)
+conn.commit()  #
+
 
 company_names = [
     "Яндекс.Еда",
@@ -32,7 +51,7 @@ for company_name in company_names:
         INSERT INTO employers (name, vacancies_url)
         VALUES (%s, %s)
         RETURNING id;
-    """,
+        """,
         (company_name, vacancies_url),
     )
 

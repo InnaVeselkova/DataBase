@@ -22,6 +22,31 @@ company_names = [
     "Пятёрочка",
     "Lamoda",
 ]
+# Подключение к базе
+conn = psycopg2.connect(
+    dbname=os.getenv("dbname"),
+    user=os.getenv("user"),
+    password=os.getenv("password"),
+    host=os.getenv("host"),
+    port=os.getenv("port")
+)
+cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+
+# Создание таблицы
+create_table_query = """
+CREATE TABLE IF NOT EXISTS vacancies (
+    id SERIAL PRIMARY KEY,
+    employer_id INTEGER NOT NULL,
+    company_name VARCHAR(255) NOT NULL,
+    vacancy VARCHAR(255) NOT NULL,
+    salary_from INTEGER,
+    salary_to INTEGER,
+    url TEXT,
+);
+"""
+
+cur.execute(create_table_query)
+conn.commit()
 
 # Собираем данные о вакансиях для каждой компании
 for company in company_names:
@@ -47,10 +72,6 @@ for company in company_names:
             vacancies_dict[title].append(vacancy_data)
 
     logging.info(f"Собрано {len(vacancies)} вакансий для {company}")
-
-    # Подключение к базе
-    conn = psycopg2.connect(conn = psycopg2.connect(dbname=os.getenv("dbname"), user=os.getenv("user"), password=os.getenv("password"), host=os.getenv("host"), port=os.getenv("port")))
-    cur = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
 
     # Получаем всех работодателей
     cur.execute("SELECT id, name FROM employers")
